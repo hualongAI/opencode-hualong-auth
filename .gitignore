@@ -1,0 +1,21 @@
+# Local development and generated packages
+.DS_Store
+node_modules/
+*.tgz
+*.zip
+*.log
+coverage/
+
+# Credentials and local Magpie test state
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+.config/
+.cache/
+.local/
+.magpie/
+plugin-auth.json*
+logins.json*
+check-*.json
