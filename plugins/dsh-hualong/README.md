@@ -1,51 +1,73 @@
-# HuaLong 华龙算力 DSH 插件
+# HuaLong 华龙算力 · DeepSeek Harness 插件
 
-安装后只填写华龙 API Key，插件自动读取该 Key 的模型目录，并向 DeepSeek Harness 提供文本对话和函数工具调用。
+用一把华龙 API Key，在 DeepSeek Harness 中对话、编程和调用函数工具。插件自动配置服务地址，并读取当前 Key 可见的文本模型。
 
-插件代码位于华龙算力现有插件仓库的独立子目录，可从 GitHub 安装。npm 发布是可选项，市场目录 PR 会单独提交。
+## 安装
 
-## 使用流程
+在 DSH 左侧打开「插件」，选择右上角「添加插件」，使用 GitHub 安装地址。安装完成后按宿主提示重新加载。
 
-1. 安装并启用插件。
-2. 打开设置中的 HuaLong 页面，粘贴华龙 API Key，点击连接。
-3. 从模型选择器选择 HuaLong 下面的模型，再开始对话。
-
-无需填写 Base URL、协议、环境变量名或模型列表。插件不会改变 DSH 原有默认 Provider 和模型。
-
-## 从 GitHub 安装
-
-以下 PROFILE 应替换为自己的目标 Profile。测试时使用独立 Profile。
-
-~~~bash
-dsh plugin --profile PROFILE add "github:hualongAI/opencode-hualong-auth#main&path:/plugins/dsh-hualong"
+~~~text
+github:hualongAI/opencode-hualong-auth#main&path:/plugins/dsh-hualong
 ~~~
 
-DSH 桌面版和 Web 版的 Profile 相互独立，应在实际使用的 Profile 安装。包中已包含原生 ESM 成品，无安装构建脚本。
+### 桌面版终端安装
 
-## 当前能力和限制
+~~~bash
+dsh plugin --profile desktop add 'https://github.com/hualongAI/opencode-hualong-auth/releases/download/dsh-hualong-v0.1.1/dsh-hualong-0.1.1.tgz'
+~~~
 
-- 动态目录、Key 变更失效、文本流式响应和多轮函数工具调用。
-- 使用 DSH 输出上限，并在模型未公布参数清单时通过标准 Chat Completions 字段传递 max_tokens。
-- 只向固定华龙 API 地址发请求，阻断重定向，错误正文脱敏。
-- 首版声明文本输入，图片输入及图片、视频生成尚未实现。
-- 使用 Chat Completions，具体厂商协议桥接由华龙后端负责。
-- 目录可见不保证上游当前可用，分组权限、渠道和客户端准入仍由后端判断。
-- 不展示猜测的价格、余额或用量。余额和实际费用卡片留待后续实现。
-- 仓库许可证沿用华龙算力现有插件项目的 MIT 许可证。
+macOS 桌面应用自带 CLI，也可直接运行下面这条命令。
 
-## 开发验证
+~~~bash
+'/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh' plugin --profile desktop add 'https://github.com/hualongAI/opencode-hualong-auth/releases/download/dsh-hualong-v0.1.1/dsh-hualong-0.1.1.tgz'
+~~~
+
+网页版将 desktop 替换为 web。自定义 Profile 使用对应名称。桌面版和网页版的 Profile 相互独立。
+
+## 连接与使用
+
+1. 打开「设置 → 华龙算力」。
+2. 前往 [华龙控制台的 API Key 页面](https://api.hualong-ai.com/keys)，注册或登录后创建一把绑定目标分组的 Key。
+3. 在插件页面粘贴 Key，点击「连接并保存」。验证通过后才会保存，失败时保留当前配置。
+4. 回到新会话，在模型选择器中选择 HuaLong，再选择当前 Key 可用的模型。
+
+无需填写 Base URL、环境变量名或模型清单。安装不会修改 DSH 原有默认模型。
+
+## 界面与安全
+
+- 三步引导展示安装、连接和选择模型的位置，内含可复制的安装地址及桌面版、网页版命令。
+- 页头和侧栏按 DSH 当前主题切换深浅色 Logo。
+- 明确区分「Key 已保存」和「连接已验证」。保存成功后清空输入，移除凭据前再次确认。
+- Key 通过 DSH 自带凭据服务管理，具体存储及保护方式由宿主决定。插件不额外写入明文配置或浏览器本地存储。
+- 请求只发送到 https://api.hualong-ai.com/v1，不跟随重定向，不携带 Cookie。错误正文会被脱敏。
+
+## 能力与兼容范围
+
+- 当前提供文本输入、流式输出、多轮函数工具调用、推理档位及 DSH 输出上限。
+- 支持 DSH 0.3.0-rc.5 及其后续 0.3 正式版、0.4.0-rc.2 及其后续 0.4 正式版。已在两个标记版本的官方运行时包上测试，并在 0.4.0-rc.2 桌面应用中验证深浅主题。
+- 使用 Chat Completions 协议，厂商协议转换由华龙后端负责。
+- 模型目录可见不保证每次调用成功，仍受权限、额度、上游账号和客户端准入策略影响。
+- 暂未实现图片输入、图片或视频生成、余额及费用卡片。
+
+## 更新和卸载
+
+安装新版本会保留现有 DSH 凭据。若需要移除 Key，先在「设置 → 华龙算力」点击「移除 Key」。卸载插件不会自动销毁宿主管理的共享凭据。
+
+更新与回退均可安装对应 GitHub Release 中的固定版本包。
+
+## 开发
 
 ~~~bash
 npm install --ignore-scripts --legacy-peer-deps
-npm test
+npm run build:client
 npm run check
 npm pack --dry-run --ignore-scripts
 ~~~
 
-测试只使用合成 Key、合成上游响应和本地 DSH 运行时，不会发起付费模型请求。
+客户端布局源文件为 scripts/client-view.inc，样式为 src/client.css。构建命令把原图、图标和样式嵌入 src/client.mjs，分发版无需安装构建脚本。
 
-## 停用和移除
+自动化测试使用合成 Key 和响应，不会执行付费推理。测试记录见 [VALIDATION.md](VALIDATION.md)，更新记录见 [CHANGELOG.md](CHANGELOG.md)，网络和数据说明见 [PRIVACY.md](PRIVACY.md)。
 
-在 DSH 插件管理中停用或卸载 HuaLong。若需要同时移除 Key，先在 HuaLong 设置页点击移除。卸载不自动删除 DSH 管理的共享凭据。
+## 许可
 
-网络与数据行为见 PRIVACY.md。
+MIT。Phosphor 图标保留上游许可，详见 THIRD_PARTY_NOTICES.md。
