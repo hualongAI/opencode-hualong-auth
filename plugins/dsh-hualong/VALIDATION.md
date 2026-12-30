@@ -1,6 +1,6 @@
 # HuaLong DSH 插件验证记录
 
-候选版本为 dsh-hualong@0.1.0。合成测试使用 fixture。另用本机已配置的 HuaLong Key 做了只读目录检查和短流式请求，包括一次完整 DSH LlmRuntime 请求。Key 仅在进程内读取和使用，没有写入 DSH Profile、文档或打包文件。
+候选版本为 dsh-hualong@0.1.0。合成测试使用 fixture。另用本机已配置的 HuaLong Key 做了只读目录检查和 5 次短推理探针。Key 仅在进程内读取和使用，没有写入 DSH Profile、文档或打包文件。
 
 ## 自动化结果
 
@@ -20,6 +20,7 @@
 | 真实 Key 目录发现 | 成功，返回 12 个可用文本模型 |
 | 真实 DSH 流式请求 | 通过完整 LlmRuntime 管线正常结束，回复 2 个字符，usage 为 37 个输入 Token、15 个输出 Token，低于 32 Token 上限 |
 | 真实 DSH 输出上限 | 完整 DSH LlmRuntime 流程在 8 Token 上限下报告 8 个输出 Token，并以 max-tokens 正常结束 |
+| 真实推理输出总量 | 5 次短探针合计报告 59 个输出 Token。未计算美元费用，价格口径未核实 |
 
 两套 DSH 版本的测试都使用该版本官方 npm 包和相同的合成 fixture。桌面应用实际运行版本是 0.3.0-rc.5。0.4.0-rc.2 已通过模块与服务接口的合成测试，尚未在对应桌面应用中做图形界面安装验收。
 
@@ -43,7 +44,7 @@ Electron 阻止了 NODE_OPTIONS 注入，所以隔离 Web 启动没有连接模�
 5. 真实请求取消对远端服务端计算的影响。
 6. npm 公共发布是可选项，当前 npm 没有登录。dshmarket 条目 PR 已提交，等待目标仓库满 24 小时后自动重跑年龄门槛，以及维护者审核。
 
-一条真实 DSH LlmRuntime 请求按目录公开的 low 推理档位和 32 Token 上限正常完成，回复 2 个字符并用了 15 个输出 Token。另一条 8 Token 上限请求准确达到 8 个输出 Token，模型用完限制后以 max-tokens 结束，没有可显示正文。请求只含合成提示，没有使用用户对话内容。真实 HTTP 200 或目录可见仍不保证后端一直有可调度账号。
+最初一次完整 DSH LlmRuntime 测试发现 maxTokens 未进入 Chat 请求，因此先修复为在没有模型参数清单时使用标准 max_tokens 字段。修复后，一条低推理档位、32 Token 上限的请求正常完成，回复 2 个字符并用了 15 个输出 Token。另一条 8 Token 上限请求准确达到 8 个输出 Token，以 max-tokens 结束。5 次探针使用合成提示，没有用户对话内容。真实 HTTP 200 或目录可见仍不保证后端一直有可调度账号。
 
 ## 本地候选包
 
