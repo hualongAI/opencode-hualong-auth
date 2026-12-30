@@ -45,11 +45,12 @@ const visit = (node, predicate) => !node || typeof node !== 'object' ? [] : [
   ...(node.props?.children ?? []).flatMap(child => visit(child, predicate)),
 ]
 const text = node => typeof node === 'string' || typeof node === 'number' ? String(node)
-  : (node?.props?.children ?? []).map(text).join(' ')
+  : node?.type === 'style' ? '' : (node?.props?.children ?? []).map(text).join(' ')
 const inputOf = tree => visit(tree, node => node.type === 'input')[0]
-const buttonOf = (tree, label) => visit(tree, node => node.type === 'button' && text(node) === label)[0]
+const buttonOf = (tree, label) => visit(tree, node => node.type === 'button' && text(node).trim() === label)[0]
 
 async function fixture({ configured = false, writable = true, discovery, set } = {}) {
+  const clipboard = []
   // Read and execute precisely the file under test on each fixture.
   const source = await readFile(clientUrl, 'utf8')
   const hooks = makeReact()
@@ -60,6 +61,7 @@ async function fixture({ configured = false, writable = true, discovery, set } =
     localStorage: new Proxy({}, { get() { throw new Error('localStorage accessed') } }),
     sessionStorage: new Proxy({}, { get() { throw new Error('sessionStorage accessed') } }),
     console: new Proxy({}, { get() { throw new Error('console accessed') } }),
+    navigator: { clipboard: { async writeText(value) { clipboard.push(value) } } },
   }, { filename: clientUrl.pathname })
   assert.equal(registrations.length, 1)
   const registration = registrations[0]
@@ -82,11 +84,17 @@ async function fixture({ configured = false, writable = true, discovery, set } =
     return () => events.get(event).delete(listener)
   }
   let row
+  let iconRow
+  let IconComponent
   let Component
   const ctx = {
     slots: {
-      inject(name, callback) { assert.equal(name, 'settings.section'); callback() },
-      register(options, component) { row = options; Component = component; return () => {} },
+      inject(name, callback) { assert.ok(['settings.section', 'settings.section.icon'].includes(name)); callback() },
+      register(options, component) {
+        if (options.name === 'settings.section.icon') { iconRow = options; IconComponent = component }
+        else { row = options; Component = component }
+        return () => {}
+      },
     },
     remote: { credentials, llm, $on: (event, listener) => subscribe('remote:' + event)(listener) },
     on: subscribe('connection'),
@@ -98,7 +106,7 @@ async function fixture({ configured = false, writable = true, discovery, set } =
   const render = () => hooks.render(Component, injected)
   const start = async () => { controller.start(); await setImmediate() }
   return {
-    source, hooks, registration, plugin, requires, row, calls, info, credentials, llm, controller, render, start,
+    source, hooks, registration, plugin, requires, row, iconRow, IconComponent, clipboard, calls, info, credentials, llm, controller, render, start,
     emit(event, ...args) { for (const listener of events.get(event) ?? []) listener(...args) },
     count(event) { return events.get(event)?.size ?? 0 },
     dispose() { hooks.unmount(); for (const cleanup of ownerCleanups.splice(0)) cleanup?.() },
@@ -112,7 +120,9 @@ test('executes the on-disk source as a DSH bundle using only host-shared React',
   assert.deepEqual(copy(f.plugin.inject), ['slots', 'remote', 'remote.credentials', 'remote.llm'])
   assert.equal(f.row.name, 'settings.section')
   assert.equal(f.row.id, 'hualong')
-  assert.equal(f.row.label(), 'HuaLong')
+  assert.equal(f.row.label(), '华龙算力')
+  assert.equal(f.iconRow.name, 'settings.section.icon')
+  assert.equal(f.iconRow.id, 'hualong')
   assert.doesNotMatch(f.source, /(?:^|\n)\s*import\s/m)
   assert.doesNotMatch(f.source, /localStorage|sessionStorage|console\.|fetch\(|node:|react\/jsx/)
   f.dispose()
@@ -295,5 +305,121 @@ test('credential event refreshes only the matching reference and unmount removes
   f.controller.stop()
   assert.equal(f.count('remote:credentials/reference-updated'), 0)
   assert.equal(f.count('connection'), 0)
+  f.dispose()
+})
+
+test('the page uses both original logo assets and registers a real brand icon', async () => {
+  const f = await fixture()
+  const line = f.source.split('\n').find(line => line.trim().startsWith('const BRAND = '))
+  const brand = JSON.parse(line.slice(line.indexOf('=') + 1))
+  const dark = await readFile(new URL('../assets/hualong-dark.png', import.meta.url))
+  const light = await readFile(new URL('../assets/hualong-light.png', import.meta.url))
+  assert.equal(brand.dark, 'data:image/png;base64,' + dark.toString('base64'))
+  assert.equal(brand.light, 'data:image/png;base64,' + light.toString('base64'))
+  assert.ok(f.IconComponent)
+  const images = visit(f.render(), node => node.type === 'img')
+  assert.equal(images.length, 2)
+  assert.equal(images[0].props.width, images[0].props.height)
+  f.dispose()
+})
+
+test('header logos follow the actual DSH body theme marker rather than preview-only attributes', async () => {
+  const css = await readFile(new URL('../src/client.css', import.meta.url), 'utf8')
+  assert.ok(css.includes('body:not([data-ds-dark-theme]) .hl-onboard .hl-logo-dark{display:none}'))
+  assert.ok(css.includes('body:not([data-ds-dark-theme]) .hl-onboard .hl-logo-light{display:block}'))
+  assert.doesNotMatch(css, /\[data-theme=light\]|\.light \.hl-onboard|prefers-color-scheme/)
+})
+
+test('sidebar logos use the same DSH marker independently of the settings page styles', async () => {
+  const f = await fixture()
+  const icon = f.IconComponent()
+  const rules = visit(icon, node => node.type === 'style').map(node => node.props.children.join('')).join('')
+  assert.ok(rules.includes('body:not([data-ds-dark-theme]) .hl-nav-brand .hl-nav-light{display:block!important}'))
+  assert.ok(rules.includes('body:not([data-ds-dark-theme]) .hl-nav-brand .hl-nav-dark{display:none!important}'))
+  const images = visit(icon, node => node.type === 'img')
+  assert.equal(images.length, 2)
+  assert.ok(images.every(node => node.props.width === 20 && node.props.height === 20))
+  f.dispose()
+})
+
+test('first use shows a three-step guide, a verified Key URL, and no competing removal action', async () => {
+  const f = await fixture()
+  f.render(); await setImmediate()
+  const tree = f.render()
+  assert.match(text(tree), /安装插件.*连接 Key.*选择模型/)
+  const link = visit(tree, node => node.type === 'a' && node.props.href === 'https://api.hualong-ai.com/keys')[0]
+  assert.ok(link)
+  assert.equal(link.props.rel, 'noopener noreferrer')
+  assert.equal(buttonOf(tree, '移除 Key'), undefined)
+  assert.ok(buttonOf(tree, '查看手动安装'))
+  f.dispose()
+})
+
+test('saved credentials are distinguished from a successfully verified connection', async () => {
+  const f = await fixture({ configured: true })
+  await f.start()
+  assert.equal(f.controller.getSnapshot().configured, true)
+  assert.equal(f.controller.getSnapshot().verified, false)
+  assert.equal(await f.controller.connectAndSave(KEY), true)
+  assert.equal(f.controller.getSnapshot().verified, true)
+  assert.match(f.controller.getSnapshot().notice, /已连接并保存/)
+  f.emit('remote:credentials/reference-updated', REF)
+  await setImmediate()
+  assert.equal(f.controller.getSnapshot().verified, false)
+  f.dispose()
+})
+
+test('installation details copy the correct address and selected Profile command', async () => {
+  const f = await fixture()
+  let tree = f.render(); await setImmediate()
+  buttonOf(tree, '查看手动安装').props.onClick()
+  tree = f.render()
+  assert.ok(buttonOf(tree, '复制安装地址'))
+  assert.match(text(tree), /--profile desktop/)
+  await buttonOf(tree, '复制安装地址').props.onClick()
+  assert.equal(f.clipboard[0], 'github:hualongAI/opencode-hualong-auth#main&path:/plugins/dsh-hualong')
+  buttonOf(tree, '网页版').props.onClick()
+  tree = f.render()
+  assert.match(text(tree), /--profile web/)
+  await buttonOf(tree, '复制终端命令').props.onClick()
+  await setImmediate()
+  assert.equal(f.clipboard[1], "dsh plugin --profile web add 'github:hualongAI/opencode-hualong-auth#main&path:/plugins/dsh-hualong'")
+  assert.match(text(f.render()), /安装命令已复制/)
+  f.dispose()
+})
+
+test('revealing the typed key is explicit and successful save hides and clears it', async () => {
+  const f = await fixture()
+  f.render(); await setImmediate()
+  let tree = f.render()
+  inputOf(tree).props.onChange({ target: { value: KEY } })
+  const reveal = visit(tree, node => node.type === 'button' && node.props['aria-label'] === '显示 API Key')[0]
+  reveal.props.onClick()
+  tree = f.render()
+  assert.equal(inputOf(tree).props.type, 'text')
+  visit(tree, node => node.type === 'form')[0].props.onSubmit({ preventDefault() {} })
+  await setImmediate()
+  tree = f.render()
+  assert.equal(inputOf(tree).props.type, 'password')
+  assert.equal(inputOf(tree).props.value, '')
+  f.dispose()
+})
+
+test('removal requires an explicit confirmation and can be cancelled', async () => {
+  const f = await fixture({ configured: true })
+  f.render(); await setImmediate()
+  let tree = f.render()
+  buttonOf(tree, '移除 Key').props.onClick()
+  tree = f.render()
+  assert.ok(visit(tree, node => node.props.role === 'alertdialog').length)
+  assert.equal(f.calls.some(call => call[0] === 'unset'), false)
+  buttonOf(tree, '取消').props.onClick()
+  assert.equal(visit(f.render(), node => node.props.role === 'alertdialog').length, 0)
+  buttonOf(f.render(), '移除 Key').props.onClick()
+  tree = f.render()
+  await buttonOf(tree, '确认移除').props.onClick()
+  await setImmediate()
+  assert.equal(f.calls.filter(call => call[0] === 'unset').length, 1)
+  assert.equal(f.controller.getSnapshot().verified, false)
   f.dispose()
 })

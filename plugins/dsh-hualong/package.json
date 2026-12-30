@@ -1,6 +1,6 @@
 {
   "name": "dsh-hualong",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "HuaLong 华龙算力",
   "description": "安装后填写华龙 API Key，自动发现当前 Key 的模型，在 DeepSeek Harness 中对话和使用工具。",
   "type": "module",
@@ -17,9 +17,12 @@
     "cordis.patch.yml",
     "README.md",
     "PRIVACY.md",
-    "PLAN.md",
-    "VALIDATION.md",
-    "LICENSE"
+    "CHANGELOG.md",
+    "LICENSE",
+    "assets/hualong-dark.png",
+    "assets/hualong-light.png",
+    "assets/icons/LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "keywords": [
     "dsh-plugin",
@@ -33,7 +36,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "check": "node --check src/index.mjs && node --check src/client.mjs && npm test"
+    "check": "node --check src/index.mjs && node --check src/client.mjs && npm test",
+    "build:client": "node scripts/embed-client-assets.mjs"
   },
   "dsh": {
     "bundle": {
@@ -83,5 +87,6 @@
   "homepage": "https://github.com/hualongAI/opencode-hualong-auth/tree/main/plugins/dsh-hualong",
   "bugs": {
     "url": "https://github.com/hualongAI/opencode-hualong-auth/issues"
-  }
+  },
+  "icon": "assets/hualong-dark.png"
 }
