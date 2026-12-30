@@ -18,7 +18,7 @@
 | GitHub monorepo 子目录安装 | 在全新隔离 Profile 中安装成功，bundle 加入 DSH 插件组合 |
 | GitHub 安装后的 DSH Web 启动 | 返回 HTTP 200，隔离服务已停止 |
 | 真实 Key 目录发现 | 成功，返回 12 个可用文本模型 |
-| 真实短流式请求 | 第二次请求正常结束，返回 2 个字符，usage 为 37 个输入 Token、12 个输出 Token，其中 10 个为推理 Token |
+| 真实 DSH 流式请求 | 通过完整 LlmRuntime 管线正常结束，回复 2 个字符，usage 为 37 个输入 Token、15 个输出 Token，低于 32 Token 上限 |
 | 真实 DSH 输出上限 | 完整 DSH LlmRuntime 流程在 8 Token 上限下报告 8 个输出 Token，并以 max-tokens 正常结束 |
 
 两套 DSH 版本的测试都使用该版本官方 npm 包和相同的合成 fixture。桌面应用实际运行版本是 0.3.0-rc.5。0.4.0-rc.2 已通过模块与服务接口的合成测试，尚未在对应桌面应用中做图形界面安装验收。
@@ -43,7 +43,7 @@ Electron 阻止了 NODE_OPTIONS 注入，所以隔离 Web 启动没有连接模�
 5. 真实请求取消对远端服务端计算的影响。
 6. npm 公共发布是可选项，当前 npm 没有登录。dshmarket 条目 PR 已提交，等待目标仓库满 24 小时后自动重跑年龄门槛，以及维护者审核。
 
-一条真实请求按目录公开的 low 推理档位和 32 Token 上限正常完成。另一条从完整 DSH LlmRuntime 发出的 8 Token 上限请求准确达到 8 个输出 Token，模型用完限制后以 max-tokens 结束，没有可显示正文。请求只含合成提示，没有使用用户对话内容。真实 HTTP 200 或目录可见仍不保证后端一直有可调度账号。
+一条真实 DSH LlmRuntime 请求按目录公开的 low 推理档位和 32 Token 上限正常完成，回复 2 个字符并用了 15 个输出 Token。另一条 8 Token 上限请求准确达到 8 个输出 Token，模型用完限制后以 max-tokens 结束，没有可显示正文。请求只含合成提示，没有使用用户对话内容。真实 HTTP 200 或目录可见仍不保证后端一直有可调度账号。
 
 ## 本地候选包
 
