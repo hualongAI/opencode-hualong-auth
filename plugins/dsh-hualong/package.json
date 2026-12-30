@@ -1,0 +1,87 @@
+{
+  "name": "dsh-hualong",
+  "version": "0.1.0",
+  "displayName": "HuaLong 华龙算力",
+  "description": "安装后填写华龙 API Key，自动发现当前 Key 的模型，在 DeepSeek Harness 中对话和使用工具。",
+  "type": "module",
+  "license": "MIT",
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./client": "./src/client.mjs",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "PRIVACY.md",
+    "PLAN.md",
+    "VALIDATION.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "hualong",
+    "model-provider"
+  ],
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "check": "node --check src/index.mjs && node --check src/client.mjs && npm test"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.2.1 <5.0.0",
+    "@deepseek-ai/dsh-llm": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/dsh-api-remotes": ">=0.3.0-rc.5 <0.3.0 || >=0.3.0 <0.4.0-0 || >=0.4.0-rc.2 <0.5.0-0",
+    "@deepseek-ai/schemastery": ">=3.20.1 <4.0.0",
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.1",
+    "@deepseek-ai/dsh-credentials": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-error": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-launch-environment": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.5",
+    "@deepseek-ai/dsh-settings": "0.3.0-rc.5",
+    "@deepseek-ai/schemastery": "3.20.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "author": "hualongAI",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hualongAI/opencode-hualong-auth.git",
+    "directory": "plugins/dsh-hualong"
+  },
+  "homepage": "https://github.com/hualongAI/opencode-hualong-auth/tree/main/plugins/dsh-hualong",
+  "bugs": {
+    "url": "https://github.com/hualongAI/opencode-hualong-auth/issues"
+  }
+}
