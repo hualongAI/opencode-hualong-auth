@@ -187,6 +187,14 @@ test('Codex metadata is optional and cannot narrow the multi-group primary model
   assert.deepEqual((await discoverModels(clientFor(entries, emptyCodex))).map(model => model.id), entries.map(model => model.id))
 })
 
+test('retains only standard Chat token and sampling parameter declarations', async () => {
+  const models = await discoverModels(clientFor([{ id: 'text-one' }], new Map([
+    ['/models?format=codex', { models: [{ slug: 'text-one', supported_parameters: ['max_completion_tokens', 'temperature', 'x-private', 3, 'temperature'] }] }],
+    ['/image-models', { data: [] }], ['/video-models', { data: [] }],
+  ])))
+  assert.deepEqual(models[0].supportedParameters, ['max_completion_tokens', 'temperature'])
+})
+
 test('when a media catalog fails, only explicit text-output evidence remains visible', async () => {
   const extras = new Map([
     ['/models?format=codex', { models: [] }],

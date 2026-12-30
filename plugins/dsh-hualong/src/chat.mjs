@@ -106,8 +106,12 @@ export function buildChatRequest(options, descriptor = {}) {
       assert(Number.isFinite(options.temperature) && options.temperature >= 0, '温度参数不正确。')
       body.temperature = options.temperature
     }
+    const reportedParameters = descriptor?.supportedParameters ?? descriptor?.supported_parameters
+      ?? descriptor?.metadata?.supported_parameters
+    const hasReportedParameters = Array.isArray(reportedParameters) || reportedParameters instanceof Set || object(reportedParameters)
     const maxTokenField = parameter(descriptor, 'max_tokens') ? 'max_tokens'
-      : parameter(descriptor, 'max_completion_tokens') ? 'max_completion_tokens' : undefined
+      : parameter(descriptor, 'max_completion_tokens') ? 'max_completion_tokens'
+        : hasReportedParameters ? undefined : 'max_tokens'
     if (options.maxTokens !== undefined && maxTokenField) {
       assert(Number.isSafeInteger(options.maxTokens) && options.maxTokens > 0, '输出 Token 上限不正确。')
       body[maxTokenField] = options.maxTokens

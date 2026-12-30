@@ -126,6 +126,7 @@ const QUOTA_CODES = new Set([
   'INSUFFICIENT_BALANCE', 'INSUFFICIENT_QUOTA', 'API_KEY_QUOTA_EXHAUSTED',
   'USAGE_LIMIT_EXCEEDED', 'QUOTA_EXCEEDED', 'SUBSCRIPTION_QUOTA_EXCEEDED', 'BILLING_HARD_LIMIT_REACHED',
 ])
+const CHAT_PARAMETERS = new Set(['temperature', 'max_tokens', 'max_completion_tokens', 'stop'])
 
 async function httpFailure(response, signal) {
   const options = { status: response.status, providerRetryAfterMs: retryAfter(response) }
@@ -337,6 +338,11 @@ export async function discoverModels(client, { signal } = {}) {
     const output = descriptor.max_output_tokens ?? row.max_output_tokens
     if (positive(context)) model.contextWindow = context
     if (positive(output)) model.maxTokens = output
+    const supported = descriptor.supported_parameters ?? row.supported_parameters
+    if (Array.isArray(supported)) {
+      const parameters = [...new Set(supported.filter(value => typeof value === 'string' && CHAT_PARAMETERS.has(value)))]
+      if (parameters.length) model.supportedParameters = parameters
+    }
     const levels = descriptor.supported_reasoning_levels ?? row.supported_reasoning_levels ?? row.reasoningEfforts
     if (Array.isArray(levels)) {
       const efforts = [...new Set(levels.map(value => typeof value === 'string' ? value : value?.effort ?? value?.value)

@@ -85,9 +85,18 @@ test('does not replay reasoning from another provider or model', () => {
   assert.deepEqual(result.messages, [{ role: 'assistant', content: 'visible' }, { role: 'assistant', content: '' }])
 })
 
-test('omits request parameters not declared by the model and rejects unknown reasoning effort', () => {
-  assert.deepEqual(buildChatRequest(options([message('user', [text('hello')])], { temperature: 0.3, maxTokens: 7, stop: ['x'] }), { id: model }), {
+test('uses the standard OpenAI Chat output limit when the catalog has no parameter list', () => {
+  assert.deepEqual(buildChatRequest(options([message('user', [text('hello')])], { maxTokens: 7 }), { id: model }), {
+    model, messages: [{ role: 'user', content: 'hello' }], stream: true, stream_options: { include_usage: true }, max_tokens: 7,
+  })
+})
+
+test('omits request parameters an explicit model list does not declare and rejects unknown reasoning effort', () => {
+  assert.deepEqual(buildChatRequest(options([message('user', [text('hello')])], { temperature: 0.3, maxTokens: 7, stop: ['x'] }), {
+    id: model, supported_parameters: ['temperature', 'stop'],
+  }), {
     model, messages: [{ role: 'user', content: 'hello' }], stream: true, stream_options: { include_usage: true },
+    temperature: 0.3, stop: ['x'],
   })
   assert.throws(() => buildChatRequest(options([message('user', [text('hello')])], { reasoningEffort: 'medium' }), descriptor), {
     name: 'HualongError', code: 'UNSUPPORTED_REASONING_EFFORT',
