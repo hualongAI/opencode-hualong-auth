@@ -1,6 +1,6 @@
 # HuaLong DSH 插件验证记录
 
-本地候选版本为 dsh-hualong@0.1.0。合成测试使用 fixture。另用本机已配置的 HuaLong Key 做了只读目录检查和两次短流式请求。Key 仅在进程内读取和使用，没有写入 DSH Profile、文档或打包文件。
+候选版本为 dsh-hualong@0.1.0。合成测试使用 fixture。另用本机已配置的 HuaLong Key 做了只读目录检查和短流式请求，包括一次完整 DSH LlmRuntime 请求。Key 仅在进程内读取和使用，没有写入 DSH Profile、文档或打包文件。
 
 ## 自动化结果
 
@@ -15,6 +15,8 @@
 | SSE 跨块 UTF-8、CRLF、工具片段、usage、取消、超时、断流 | 通过 |
 | HTTP 鉴权、路径白名单、错误脱敏、重定向阻断 | 通过 |
 | npm 打包文件白名单 | 通过。包中不含测试、依赖目录、隔离 Profile 或本地 mock |
+| GitHub monorepo 子目录安装 | 在全新隔离 Profile 中安装成功，bundle 加入 DSH 插件组合 |
+| GitHub 安装后的 DSH Web 启动 | 返回 HTTP 200，隔离服务已停止 |
 | 真实 Key 目录发现 | 成功，返回 12 个可用文本模型 |
 | 真实短流式请求 | 第二次请求正常结束，返回 2 个字符，usage 为 37 个输入 Token、12 个输出 Token，其中 10 个为推理 Token |
 | 真实 DSH 输出上限 | 完整 DSH LlmRuntime 流程在 8 Token 上限下报告 8 个输出 Token，并以 max-tokens 正常结束 |
@@ -25,6 +27,7 @@
 
 - 新建了位于 .harness/dsh-home 的隔离 Web Profile。
 - 使用本地产生的 .tgz 通过 DSH 插件 CLI 安装，没有改动 Desktop Profile。
+- 另一个全新 Profile 通过 GitHub monorepo 子目录安装了 main 上的版本。
 - dsh --dump-config 显示 dsh-hualong 已被加入插件组合。
 - 启动 DSH Web 后，登录初始化返回 HTTP 200。服务只绑定 127.0.0.1，验证后已停止。
 - 页面 HTML 中出现 dsh-hualong 包标识。未在真实浏览器内点击 HuaLong 设置页或模型选择器，也未验证安装 Profile 中的客户端插槽最终渲染。
@@ -38,12 +41,12 @@ Electron 阻止了 NODE_OPTIONS 注入，所以隔离 Web 启动没有连接模�
 3. 真实 OpenAI/Codex、Anthropic、Gemini 分组的流式与工具桥接行为。
 4. 上游额度、工具 schema 边界、客户端准入限制、模型别名与媒体别名的真实数据形态。
 5. 真实请求取消对远端服务端计算的影响。
-6. npm 公共发布、dshmarket 收录与维护者审核。
+6. npm 公共发布是可选项，当前 npm 没有登录。dshmarket 条目 PR 已提交，等待目标仓库满 24 小时后自动重跑年龄门槛，以及维护者审核。
 
 一条真实请求按目录公开的 low 推理档位和 32 Token 上限正常完成。另一条从完整 DSH LlmRuntime 发出的 8 Token 上限请求准确达到 8 个输出 Token，模型用完限制后以 max-tokens 结束，没有可显示正文。请求只含合成提示，没有使用用户对话内容。真实 HTTP 200 或目录可见仍不保证后端一直有可调度账号。
 
 ## 本地候选包
 
-artifacts/dsh-hualong-0.1.0.tgz 是本轮生成的本地候选包。仓库地址和 MIT 许可已沿用华龙现有公开插件仓库。npm 未登录，npm 发布未执行。市场支持 GitHub 源码安装，市场目录 PR 会作为独立子包提交。
+artifacts/dsh-hualong-0.1.0.tgz 是本轮生成的本地候选包。仓库地址和 MIT 许可沿用华龙现有公开插件仓库。市场 PR #28142 已提交，README 检查通过，年龄门槛尚未满足。npm 未登录，且市场允许 GitHub 源码安装，所以没有阻塞目录提交。
 
 本地回退方式是在隔离 Profile 中移除该包或禁用对应插件。主站代码、数据库和生产环境没有变更。
